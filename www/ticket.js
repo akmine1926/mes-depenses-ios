@@ -50,7 +50,7 @@
     const cat = m ? m[2] : /gazole|sp95|sp98|e10\b|carburant/.test(tout) ? 'Transport et carburant' : 'Autre';
     const fin = [fort, tot, cb].filter(Boolean).reduce((a, x) => Math.min(a, x.i), L.length), art = [];
     for (let i = 0; i < fin; i++) {
-      const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) || /\btel\b|siret|capital/.test(N[i])) continue;
+      const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) && !(/^\W*(remise|reduc|promo|bon )/.test(N[i])) || /\btel\b|siret|capital/.test(N[i])) continue;
       const q = p.at(-1), n = L[i].slice(0, p[0].i).replace(/[\s.:*€x-]+$/i, '').trim(); if ((n.match(/\p{L}/gu) || []).length < 2) continue;
       const neg = /remise|reduc|promo|bon d/.test(N[i]) && q.v > 0; art.push({ nom: n, prix: neg ? -q.v : q.v, categorie: (cat === 'Courses' && ART.find(a => a[0].test(N[i])) || [0, cat])[1] });
     }

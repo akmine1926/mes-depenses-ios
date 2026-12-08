@@ -1,7 +1,5 @@
 name: Construire l'appli iPhone
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

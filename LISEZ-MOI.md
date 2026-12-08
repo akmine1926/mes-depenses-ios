@@ -1,10 +1,17 @@
-# Mes dépenses, appli iPhone
+# Mes dépenses
+
+## Appli web (version utilisée)
+
+`web/build.py` assemble `www/` et `web/` dans `dist/`. Chaque envoi sur `main` publie l'appli sur GitHub Pages.
+Les dépenses restent dans le téléphone, jamais dans ce dépôt. Lecture des tickets : Tesseract (licence Apache 2.0, `web/ocr/LICENSE.txt`).
+
+# Appli iPhone native (en pause)
 
 Appli personnelle pour iOS 17.5 ou plus récent. Les données restent sur le téléphone.
 
 ## Construire l'appli
 
-Chaque envoi sur la branche `main` lance la compilation sur un Mac de GitHub (onglet **Actions**).
+Lance « Construire l'appli iPhone » à la main dans l'onglet **Actions**.
 Le résultat, `MesDepenses-ipa`, se télécharge en bas de la page de l'exécution. Dézippe-le pour obtenir `MesDepenses.ipa`.
 
 Avec un Mac : `brew install xcodegen && xcodegen generate`, puis ouvre `MesDepenses.xcodeproj`, choisis ton compte dans *Signing* et lance sur l'iPhone.
