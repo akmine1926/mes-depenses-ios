@@ -4,10 +4,10 @@
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const MAG = [
     [/leclerc/, 'E.Leclerc', 'Courses'], [/carrefour/, 'Carrefour', 'Courses'], [/auchan/, 'Auchan', 'Courses'], [/\blidl\b/, 'Lidl', 'Courses'], [/\baldi\b/, 'Aldi', 'Courses'],
-    [/intermarche/, 'Intermarché', 'Courses'], [/(super|hyper|marche) ?u\b/, 'Magasin U', 'Courses'], [/monoprix/, 'Monoprix', 'Courses'], [/franprix/, 'Franprix', 'Courses'], [/picard/, 'Picard', 'Courses'], [/grand frais/, 'Grand Frais', 'Courses'], [/\bcasino\b/, 'Casino', 'Courses'], [/boulangerie/, 'Boulangerie', 'Courses'],
+    [/intermarche/, 'Intermarché', 'Courses'], [/(super|hyper|marche) ?u\b/, 'Magasin U', 'Courses'], [/monoprix/, 'Monoprix', 'Courses'], [/franprix/, 'Franprix', 'Courses'], [/picard/, 'Picard', 'Courses'], [/grand frais/, 'Grand Frais', 'Courses'], [/\bcasino\b/, 'Casino', 'Courses'], [/netto\b/, 'Netto', 'Courses'], [/biocoop/, 'Biocoop', 'Courses'], [/naturalia/, 'Naturalia', 'Courses'], [/\bcora\b/, 'Cora', 'Courses'], [/la vie claire/, 'La Vie Claire', 'Courses'], [/cooperative u/, 'Magasin U', 'Courses'], [/boulangerie/, 'Boulangerie', 'Courses'],
     [/totalenergies|total access/, 'TotalEnergies', 'Transport et carburant'], [/\besso\b/, 'Esso', 'Transport et carburant'], [/\bsncf\b/, 'SNCF', 'Transport et carburant'], [/parking|indigo|effia/, 'Parking', 'Transport et carburant'],
-    [/pharmacie/, 'Pharmacie', 'Santé'], [/leroy merlin/, 'Leroy Merlin', 'Maison'], [/castorama/, 'Castorama', 'Maison'], [/brico/, 'Brico', 'Maison'], [/\bikea\b/, 'IKEA', 'Maison'],
-    [/sephora/, 'Sephora', 'Hygiène et beauté'], [/nocibe/, 'Nocibé', 'Hygiène et beauté'], [/decathlon/, 'Decathlon', 'Loisirs'], [/\bfnac\b/, 'Fnac', 'Loisirs'], [/kiabi/, 'Kiabi', 'Vêtements'], [/\bzara\b/, 'Zara', 'Vêtements'], [/h ?& ?m\b/, 'H&M', 'Vêtements'],
+    [/pharmacie/, 'Pharmacie', 'Santé'], [/leroy merlin/, 'Leroy Merlin', 'Maison'], [/castorama/, 'Castorama', 'Maison'], [/brico/, 'Brico', 'Maison'], [/\bgifi\b/, 'GiFi', 'Maison'], [/action (france|nederland)|\baction\.com/, 'Action', 'Maison'], [/\bikea\b/, 'IKEA', 'Maison'],
+    [/sephora/, 'Sephora', 'Hygiène et beauté'], [/nocibe/, 'Nocibé', 'Hygiène et beauté'], [/decathlon/, 'Decathlon', 'Loisirs'], [/\bfnac\b/, 'Fnac', 'Loisirs'], [/cultura\b/, 'Cultura', 'Loisirs'], [/boulanger\b/, 'Boulanger', 'Maison'], [/\bdarty\b/, 'Darty', 'Maison'], [/primark/, 'Primark', 'Vêtements'], [/\bcelio\b/, 'Celio', 'Vêtements'], [/\bgemo\b/, 'Gémo', 'Vêtements'], [/kiabi/, 'Kiabi', 'Vêtements'], [/\bzara\b/, 'Zara', 'Vêtements'], [/h ?& ?m\b/, 'H&M', 'Vêtements'],
     [/mcdonald/, "McDonald's", 'Restaurants et cafés'], [/burger king/, 'Burger King', 'Restaurants et cafés'], [/\bkfc\b/, 'KFC', 'Restaurants et cafés'], [/restaurant|brasserie|pizzeria/, 'Restaurant', 'Restaurants et cafés']
   ];
   const ART = [[/shamp|dentif|savon|gel douche|deodor|coton|rasoir/, 'Hygiène et beauté'], [/couche|lait inf|petit pot|bebe/, 'Enfants'], [/lessive|eponge|sac poubelle|liq.? vaiss|essuie/, 'Maison']];
@@ -44,19 +44,28 @@
     const pick = re => { for (let i = 0; i < L.length; i++) if (re.test(N[i]) && !PASTOT.test(N[i])) { const p = prix(L[i]), q = p.length ? p : i + 1 < L.length && !/[a-z]{3}/.test(N[i + 1].replace(/eur(os?)?/, '')) ? prix(L[i + 1]) : []; if (q.length && q.at(-1).v > 0) return { i, v: q.at(-1).v } } return null };
     const fort = pick(/net a payer|a payer|total ttc|montant ttc|total du|montant du\b/), tot = pick(/\btotal(?!energies| access)\b/), cb = pick(/\bcb\b|carte bancaire|carte bleue|montant reel|\bvisa\b|mastercard|sans contact/);
     const T = fort || tot || cb, total = T ? T.v : null, sur = [fort, tot, cb].filter(x => x && x.v === total).length > 1;
-    // Le nom du magasin est en tête du ticket : on ne cherche pas dans les articles.
-    const tete = N.slice(0, 8).join('\n'), m = MAG.find(x => x[0].test(tete));
-    const nom = m ? m[1] : (L.slice(0, 6).find((l, i) => (l.match(/\p{L}/gu) || []).length >= 4 && !/\b(rue|avenue|av|bd|boulevard|route|place|tel|siret|bienvenue|ticket|facture|www|merci)\b/.test(N[i]) && !/\d{5}/.test(l)) || '').slice(0, 40);
+    // Le logo est une image, donc souvent illisible. On cherche l'enseigne en tête, puis partout hors articles
+    // (site web, carte de fidélité, bas de ticket), puis dans les marques distributeur.
+    const hors = N.filter((l, i) => !prix(L[i]).length).join('\n');
+    const m = MAG.find(x => x[0].test(N.slice(0, 8).join('\n'))) || MAG.find(x => x[2] !== 'Restaurants et cafés' && !/^(Parking|Casino|Picard|Brico)$/.test(x[1]) && x[0].test(hors)) || (/\bcrf\b|carrefour/.test(tout) ? MAG.find(x => x[1] === 'Carrefour') : null);
+    // Une ville ou une adresse n'est jamais un magasin.
+    const villes = [...tout.matchAll(/\b\d{5}\s+([a-z][a-z' -]{2,})/g)].map(x => x[1].trim()), lieu = (l, i) => /\d{5}/.test(l) || /^(saint|sainte|st|ste)\b/.test(l) || /\b(les|sur|sous|en|lez) [a-z]+$/.test(l) && i > 0 || villes.some(v => l === v || l.replace(/[^a-z]/g, '') === v.replace(/[^a-z]/g, ''));
+    const brut = m ? '' : (L.slice(0, 6).find((l, i) => (l.match(/\p{L}/gu) || []).length >= 4 && !prix(l).length && !/\b(rue|avenue|av|bd|boulevard|route|place|chemin|zac|centre|tel|siret|bienvenue|ticket|facture|www|merci|client|caisse|horaires?|ouvert|lundi|vous|votre)\b/.test(N[i]) && !lieu(N[i].trim(), i)) || '').slice(0, 40);
+    const prec = m && m[1] === 'Carrefour' ? (tout.match(/carrefour (market|city|express|contact)\b/) || [])[1] : '';
+    const nom = m ? m[1] + (prec ? ' ' + prec[0].toUpperCase() + prec.slice(1) : '') : brut;
+    // Repères pour reconnaître le même magasin la prochaine fois.
+    const cles = [], chif = tout.replace(/[ .]/g, ''), tel = chif.match(/tel\D{0,12}(0\d{9})/), sir = chif.match(/siret?n?\D{0,6}(\d{14}|\d{9})/), rue = N.slice(0, 10).find(l => /\b(rue|avenue|av|bd|boulevard|route|chemin)\b/.test(l) && l.length > 8);
+    if (tel) cles.push('t' + tel[1]); if (sir && sir[1].length === 14) cles.push('s' + sir[1]); if (rue) cles.push('a' + rue.replace(/[^a-z0-9]/g, '').slice(0, 60)); if (brut) cles.push('n' + norm(brut));
     const cat = m ? m[2] : /gazole|sp95|sp98|e10\b|carburant/.test(tout) ? 'Transport et carburant' : 'Autre';
     const fin = [fort, tot, cb].filter(Boolean).reduce((a, x) => Math.min(a, x.i), L.length), art = [];
     for (let i = 0; i < fin; i++) {
-      const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) && !(/^\W*(remise|reduc|promo|bon )/.test(N[i])) || /\btel\b|siret|capital/.test(N[i])) continue;
+      const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) && !(/^\W*(remise|reduc|promo|bon )/.test(N[i])) || /\btel\b|siret|capital|^volume|^prix|^montant|^quantite|^especes|^rendu/.test(N[i])) continue;
       const q = p.at(-1), n = L[i].slice(0, p[0].i).replace(/[\s.:*€x-]+$/i, '').trim(); if ((n.match(/\p{L}/gu) || []).length < 2) continue;
       const neg = /remise|reduc|promo|bon d/.test(N[i]) && q.v > 0; art.push({ nom: n, prix: neg ? -q.v : q.v, categorie: (cat === 'Courses' && ART.find(a => a[0].test(N[i])) || [0, cat])[1] });
     }
-    // Les articles ne sont gardés que s'ils donnent exactement le total payé.
+    // Les articles sont toujours gardés pour la recherche. S'ils donnent le total exact, le montant est confirmé.
     const ok = total != null && art.length && Math.abs(art.reduce((s, a) => s + a.prix, 0) - total) < .015;
-    return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: ok ? art : [], doute: total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
+    return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
   }
   root.lireTicket = lire;
   if (typeof module !== 'undefined') module.exports = lire;

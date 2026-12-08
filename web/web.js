@@ -14,7 +14,6 @@
       i.style.display = 'none'; document.body.append(i);
       const end = f => { if (free === end) free = null; i.remove(); ok(f) }; free = end;
       i.onchange = () => end([...i.files]); i.addEventListener('cancel', () => end([])); i.click();
-      setTimeout(() => { for (const b of ['cam', 'gal']) document.getElementById(b).disabled = false }, 1200);
     });
   }
   async function jpeg(file) {
@@ -27,6 +26,24 @@
     } finally { URL.revokeObjectURL(u) }
   }
   async function photos(set) { const f = (await choose(set)).slice(0, 5); if (!f.length) return null; const out = []; for (const x of f) out.push([await jpeg(x)]); return out }
+  // PDF : le texte numérique est lu directement ; un PDF scanné passe par la lecture d'image.
+  let lib = null;
+  async function pdfs() {
+    const f = (await choose({ accept: 'application/pdf,.pdf,image/*', multiple: true })).slice(0, 5); if (!f.length) return null;
+    const out = []; for (const x of f) out.push(/^image\//.test(x.type) ? [await jpeg(x)] : await pdf(x)); return out;
+  }
+  async function pdf(file) {
+    const B = location.href.split(/[?#]/)[0], P = await (lib ||= import(new URL('pdf/pdf.min.mjs', B).href).catch(e => { lib = null; throw Error('pdf') })); P.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.mjs', B).href;
+    let d; try { d = await P.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise } catch (e) { throw Error(e?.name === 'PasswordException' ? 'mdp' : 'pdf') }
+    const pages = [];
+    for (let i = 1; i <= Math.min(d.numPages, 6); i++) {
+      const p = await d.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(4, 1700 / v0.width, 4000 / v0.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+      await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise;
+      const words = (await p.getTextContent()).items.filter(t => t.str?.trim()).map(t => { const [x, y] = v0.convertToViewportPoint(t.transform[4], t.transform[5]), h = t.height || Math.hypot(t.transform[2], t.transform[3]) || 8; return { t: t.str.trim(), x: x / v0.width, y: (y - h) / v0.height, w: t.width / v0.width, h: h / v0.height } });
+      const g = { img: c.toDataURL('image/jpeg', .86).split(',')[1] }; c.width = c.height = 0; if (words.map(w => w.t).join('').length > 30) g.words = words; pages.push(g);
+    }
+    await d.loadingTask?.destroy?.(); return pages;
+  }
   async function share(d, name) {
     if (navigator.canShare?.(d)) { try { await navigator.share(d) } catch (e) { if (e.name !== 'AbortError') throw e } return true }
     if (!name) { await navigator.clipboard.writeText(d.text); return true }
@@ -44,11 +61,13 @@
     },
     scan: () => photos({ accept: 'image/*', cap: true }),
     photos: () => photos({ accept: 'image/*', multiple: true }),
+    pdf: pdfs,
     import: async () => { const [f] = await choose({ accept: '.json,application/json' }); return f ? f.text() : null },
     shareText: m => share({ text: m.data }),
     shareFile: m => share({ files: [new File([m.data], m.name, { type: m.name.endsWith('.csv') ? 'text/csv' : 'application/json' })] }, m.name),
     reminder: async () => false
   };
+  window.webApp = true;
   window.webkit = { messageHandlers: { app: { postMessage: m => ops[m.op](m) } } };
 
   // Lecture de texte sur le téléphone (Tesseract). On efface d'abord les ombres : chaque pixel est comparé au papier autour.
@@ -79,8 +98,13 @@
   function lines(data, W, H) {
     return (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines)).map(l => ({ t: l.text.replace(/\s+/g, ' ').trim(), x: l.bbox.x0 / W, y: l.bbox.y0 / H, w: (l.bbox.x1 - l.bbox.x0) / W, h: (l.bbox.y1 - l.bbox.y0) / H, c: l.confidence })).filter(l => l.t && l.c > 25);
   }
-  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => 0));
+  if ('serviceWorker' in navigator) {
+    // Nouvelle version prête : on recharge tout de suite, sauf si une saisie ou une lecture est en cours.
+    const had = navigator.serviceWorker.controller; let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && !document.querySelector('dialog[open],.job')) { done = true; location.reload() } });
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => 0));
+  }
   // Safari et l'icône de l'écran d'accueil n'ont pas la même mémoire : on demande d'installer avant de saisir.
   const solo = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  addEventListener('DOMContentLoaded', () => { document.getElementById('r-sec').hidden = true; document.getElementById('inst').hidden = !!solo || !/iPhone|iPad|Android/.test(navigator.userAgent); document.getElementById('i-ok').onclick = () => { document.getElementById('inst').hidden = true } });
+  addEventListener('DOMContentLoaded', () => { document.getElementById('inst').hidden = !!solo || !/iPhone|iPad|Android/.test(navigator.userAgent); document.getElementById('i-ok').onclick = () => { document.getElementById('inst').hidden = true } });
 })();
