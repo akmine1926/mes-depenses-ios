@@ -11,6 +11,7 @@
     [/mcdonald/, "McDonald's", 'Restaurants et cafés'], [/burger king/, 'Burger King', 'Restaurants et cafés'], [/\bkfc\b/, 'KFC', 'Restaurants et cafés'], [/restaurant|brasserie|pizzeria/, 'Restaurant', 'Restaurants et cafés']
   ];
   const ART = [[/shamp|dentif|savon|gel douche|deodor|coton|rasoir/, 'Hygiène et beauté'], [/couche|lait inf|petit pot|bebe/, 'Enfants'], [/lessive|eponge|sac poubelle|liq.? vaiss|essuie/, 'Maison']];
+  const FOOD = /\b(lait|pain|oeufs?|beurre|yaourts?|yrt|fromage|emmental|mozza\w*|poulet|plt|dinde|boeuf|bf|steak|viande|jambon|saumon|thon|riz|pates?|farine|sucre|huile|eau|jus|coca|cafe|the|chocolat|choco|biscuits?|cereales|pommes?|bananes?|tomates?|oignons?|carottes?|salade|avocats?|citrons?|oranges?|clementines?|legumes?|fruits?|creme|pdt|crf|bio)\b/;
   const MOIS = ['janv', 'fev', 'mars', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec'];
   // Regroupe les mots en lignes : le nom à gauche et le prix à droite sont souvent lus séparément.
   function lignes(words) {
@@ -58,7 +59,7 @@
     // Repères pour reconnaître le même magasin la prochaine fois.
     const cles = [], chif = tout.replace(/[ .]/g, ''), tel = chif.match(/tel\D{0,12}(0\d{9})/), sir = chif.match(/siret?n?\D{0,6}(\d{14}|\d{9})/), rue = N.slice(0, 10).find(l => /\b(rue|avenue|av|bd|boulevard|route|chemin)\b/.test(l) && l.length > 8);
     if (tel) cles.push('t' + tel[1]); if (sir && sir[1].length === 14) cles.push('s' + sir[1]); if (rue) cles.push('a' + rue.replace(/[^a-z0-9]/g, '').slice(0, 60)); if (brut) cles.push('n' + norm(brut));
-    const cat = m ? m[2] : /gazole|sp95|sp98|e10\b|carburant/.test(tout) ? 'Transport et carburant' : 'Autre';
+    const cat = m ? m[2] : /gazole|sp95|sp98|e10\b|carburant/.test(tout) ? 'Transport et carburant' : L.filter((l, i) => FOOD.test(N[i]) && prix(l).length).length >= 2 ? 'Courses' : 'Autre';
     const fin = [fort, tot, cb].filter(Boolean).reduce((a, x) => Math.min(a, x.i), L.length), art = [];
     for (let i = 0; i < fin; i++) {
       const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) && !(/^\W*(remise|reduc|promo|bon )/.test(N[i])) || /\btel\b|siret|capital|^volume|^prix|^montant|^quantite|^especes|^rendu/.test(N[i])) continue;
@@ -69,6 +70,8 @@
     const ok = total != null && art.length && Math.abs(art.reduce((s, a) => s + a.prix, 0) - total) < .015;
     return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: devine ? 'montant à confirmer' : total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
   }
+  // Catégorie d'après le nom du magasin, sinon d'après les articles (au moins deux produits alimentaires).
+  root.devineCat = (nom, articles) => (MAG.find(x => x[0].test(norm(nom || ''))) || [])[2] || ((articles || []).filter(a => FOOD.test(norm(a))).length >= 2 ? 'Courses' : null);
   root.lireTicket = lire;
   if (typeof module !== 'undefined') module.exports = lire;
 })(typeof window !== 'undefined' ? window : globalThis);
