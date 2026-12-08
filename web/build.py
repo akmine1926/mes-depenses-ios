@@ -12,7 +12,7 @@ def put(a, b):
     assert s.count(a) == 1, a
     s = s.replace(a, b)
 put('<title>', '''<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://api.anthropic.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" media="(prefers-color-scheme:light)" content="#f2f2f4"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0a0a0b">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" media="(prefers-color-scheme:light)" content="#f6f4fb"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0b0912">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mes dépenses"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
 <title>''')

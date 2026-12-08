@@ -43,7 +43,9 @@
     if (L.length < 3) return { ticket: false };
     const pick = re => { for (let i = 0; i < L.length; i++) if (re.test(N[i]) && !PASTOT.test(N[i])) { const p = prix(L[i]), q = p.length ? p : i + 1 < L.length && !/[a-z]{3}/.test(N[i + 1].replace(/eur(os?)?/, '')) ? prix(L[i + 1]) : []; if (q.length && q.at(-1).v > 0) return { i, v: q.at(-1).v } } return null };
     const fort = pick(/net a payer|a payer|total ttc|montant ttc|total du|montant du\b/), tot = pick(/\btotal(?!energies| access)\b/), cb = pick(/\bcb\b|carte bancaire|carte bleue|montant reel|\bvisa\b|mastercard|sans contact/);
-    const T = fort || tot || cb, total = T ? T.v : null, sur = [fort, tot, cb].filter(x => x && x.v === total).length > 1;
+    // Colonnes séparées (texte copié d'un PDF) : le plus gros montant présent au moins deux fois, à confirmer.
+    const tous = L.filter((l, i) => !/rendu|especes|capital/.test(N[i])).flatMap(l => prix(l).map(p => p.v)).filter(v => v > 0), dbl = tous.filter((v, i) => tous.indexOf(v) !== i), devine = !(fort || tot || cb) && /total|payer/.test(tout) && dbl.length ? Math.max(...dbl) : null;
+    const T = fort || tot || cb || (devine ? { i: L.length, v: devine } : null), total = T ? T.v : null, sur = [fort, tot, cb].filter(x => x && x.v === total).length > 1;
     // Le logo est une image, donc souvent illisible. On cherche l'enseigne en tête, puis partout hors articles
     // (site web, carte de fidélité, bas de ticket), puis dans les marques distributeur.
     const hors = N.filter((l, i) => !prix(L[i]).length).join('\n');
@@ -65,7 +67,7 @@
     }
     // Les articles sont toujours gardés pour la recherche. S'ils donnent le total exact, le montant est confirmé.
     const ok = total != null && art.length && Math.abs(art.reduce((s, a) => s + a.prix, 0) - total) < .015;
-    return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
+    return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: devine ? 'montant à confirmer' : total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
   }
   root.lireTicket = lire;
   if (typeof module !== 'undefined') module.exports = lire;

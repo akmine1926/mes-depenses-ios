@@ -62,6 +62,12 @@
     scan: () => photos({ accept: 'image/*', cap: true }),
     photos: () => photos({ accept: 'image/*', multiple: true }),
     pdf: pdfs,
+    // Texte d'un PDF copié par le raccourci « Mes dépenses ». Chaque ligne devient une ligne de ticket.
+    paste: async () => {
+      let t; try { t = await navigator.clipboard.readText() } catch { throw Error('colle') }
+      const l = t.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 600); if (l.length < 3) throw Error('vide');
+      return [[{ text: t, words: l.map((s, i) => ({ t: s, x: 0, y: i / l.length, w: 1, h: .6 / l.length })) }]];
+    },
     import: async () => { const [f] = await choose({ accept: '.json,application/json' }); return f ? f.text() : null },
     shareText: m => share({ text: m.data }),
     shareFile: m => share({ files: [new File([m.data], m.name, { type: m.name.endsWith('.csv') ? 'text/csv' : 'application/json' })] }, m.name),
