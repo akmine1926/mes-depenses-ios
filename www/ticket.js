@@ -64,11 +64,11 @@
     for (let i = 0; i < fin; i++) {
       const p = prix(L[i]); if (!p.length || PASTOT.test(N[i]) && !(/^\W*(remise|reduc|promo|bon )/.test(N[i])) || /\btel\b|siret|capital|^volume|^prix|^montant|^quantite|^especes|^rendu/.test(N[i])) continue;
       const q = p.at(-1), n = L[i].slice(0, p[0].i).replace(/[\s.:*€x-]+$/i, '').trim(); if ((n.match(/\p{L}/gu) || []).length < 2) continue;
-      const neg = /remise|reduc|promo|bon d/.test(N[i]) && q.v > 0; art.push({ nom: n, prix: neg ? -q.v : q.v, categorie: (cat === 'Courses' && ART.find(a => a[0].test(N[i])) || [0, cat])[1] });
+      const neg = /remise|reduc|promo|bon d/.test(N[i]) && q.v > 0; const u = L[i].match(/\b(\d{1,2})\s?[x*]\s?(\d+)[,.](\d{2})/i) || (L[i + 1] || '').match(/^\W*(\d{1,2})\s?[x*]\s?(\d+)[,.](\d{2})/i), uv = u && +u[2] + u[3] / 100; art.push({ nom: n, ...(u && Math.abs(u[1] * uv - q.v) < .011 && { unite: uv }), prix: neg ? -q.v : q.v, categorie: (cat === 'Courses' && ART.find(a => a[0].test(N[i])) || [0, cat])[1] });
     }
     // Les articles sont toujours gardés pour la recherche. S'ils donnent le total exact, le montant est confirmé.
     const ok = total != null && art.length && Math.abs(art.reduce((s, a) => s + a.prix, 0) - total) < .015;
-    return { ticket: true, magasin: nom, date: date(L), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: devine ? 'montant à confirmer' : total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
+    return { ticket: true, magasin: nom, date: date(L), devSure: /€|\beur/.test(tout), devise: /\bdzd\b|dinar|\d ?da\b/.test(tout) ? 'DZD' : 'EUR', total, categorie: cat, articles: art, sur: !!m, cles, doute: devine ? 'montant à confirmer' : total == null || sur || ok ? '' : 'montant lu une seule fois sur le ticket' };
   }
   // Catégorie d'après le nom du magasin, sinon d'après les articles (au moins deux produits alimentaires).
   root.devineCat = (nom, articles) => (MAG.find(x => x[0].test(norm(nom || ''))) || [])[2] || ((articles || []).filter(a => FOOD.test(norm(a))).length >= 2 ? 'Courses' : null);

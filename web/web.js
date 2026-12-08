@@ -32,15 +32,15 @@
     const f = (await choose({ accept: 'application/pdf,.pdf,image/*', multiple: true })).slice(0, 5); if (!f.length) return null;
     const out = []; for (const x of f) out.push(/^image\//.test(x.type) ? [await jpeg(x)] : await pdf(x)); return out;
   }
-  async function pdf(file) {
+  async function pdf(file, texte) {
     const B = location.href.split(/[?#]/)[0], P = await (lib ||= import(new URL('pdf/pdf.min.mjs', B).href).catch(e => { lib = null; throw Error('pdf') })); P.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.mjs', B).href;
     let d; try { d = await P.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise } catch (e) { throw Error(e?.name === 'PasswordException' ? 'mdp' : 'pdf') }
     const pages = [];
-    for (let i = 1; i <= Math.min(d.numPages, 6); i++) {
+    for (let i = 1; i <= Math.min(d.numPages, texte || 6); i++) {
       const p = await d.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(4, 1700 / v0.width, 4000 / v0.height) }), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
-      await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise;
+      if (!texte) await p.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise;
       const words = (await p.getTextContent()).items.filter(t => t.str?.trim()).map(t => { const [x, y] = v0.convertToViewportPoint(t.transform[4], t.transform[5]), h = t.height || Math.hypot(t.transform[2], t.transform[3]) || 8; return { t: t.str.trim(), x: x / v0.width, y: (y - h) / v0.height, w: t.width / v0.width, h: h / v0.height } });
-      const g = { img: c.toDataURL('image/jpeg', .86).split(',')[1] }; c.width = c.height = 0; if (words.map(w => w.t).join('').length > 30) g.words = words; pages.push(g);
+      const g = { img: texte ? '' : c.toDataURL('image/jpeg', .86).split(',')[1] }; c.width = c.height = 0; if (words.map(w => w.t).join('').length > 30) g.words = words; pages.push(g);
     }
     await d.loadingTask?.destroy?.(); return pages;
   }
@@ -62,6 +62,13 @@
     scan: () => photos({ accept: 'image/*', cap: true }),
     photos: () => photos({ accept: 'image/*', multiple: true }),
     pdf: pdfs,
+    pref: async m => m.data ? put('pref', m.data) : get('pref'),
+    copy: m => navigator.clipboard.writeText(m.data), readclip: () => navigator.clipboard.readText(),
+    bank: async () => {
+      const [f] = await choose({ accept: '.csv,.ofx,.qfx,.txt,.tsv,.pdf,text/csv,text/plain,application/pdf,application/x-ofx' }); if (!f) return null;
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) return { pages: (await pdf(f, 30)).map(p => p.words || []) };
+      const b = await f.arrayBuffer(); try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(b) } } catch { return { text: new TextDecoder('windows-1252').decode(b) } }
+    },
     // Texte d'un PDF copié par le raccourci « Mes dépenses ». Chaque ligne devient une ligne de ticket.
     paste: async () => {
       let t; try { t = await navigator.clipboard.readText() } catch { throw Error('colle') }

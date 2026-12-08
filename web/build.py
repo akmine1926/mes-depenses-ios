@@ -4,7 +4,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 D = R / 'dist'
 shutil.rmtree(D, ignore_errors=True)
 shutil.copytree(R / 'web', D, ignore=shutil.ignore_patterns('build.py', '__pycache__'))
-for f in ('ticket.js', 'app.css', 'app.js', 'icons.js'):
+for f in ('ticket.js', 'noms.js', 'banque.js', 'app.css', 'app.js', 'icons.js'):
     shutil.copy(R / 'www' / f, D)
 s = (R / 'www/index.html').read_text('utf-8')
 def put(a, b):

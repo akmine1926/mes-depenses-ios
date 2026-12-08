@@ -8,11 +8,13 @@
   <section id="home">
     <header class="top"><h1>Mon mois</h1><div class="month"><button data-m="-1" aria-label="Mois précédent" data-i="left"></button><b class="mlab"></b><button data-m="1" aria-label="Mois suivant" data-i="right"></button></div></header>
     <p class="note" id="note" role="status" hidden></p>
+    <div class="accs" id="accs"></div>
     <div id="jobs" aria-live="polite"></div>
     <div class="card hero"><p class="lab" id="hlab">Chargement…</p><button class="total" id="total" data-open="solde" aria-label="Voir le détail du solde"></button><button id="trio" data-open="solde" hidden></button><p id="delta"></p>
       <div class="fig"><svg id="chart" role="img" aria-label="Dépenses cumulées du mois, comparées au mois précédent"></svg><div id="tip" hidden></div></div><div class="leg" id="leg"></div></div>
     <div class="qa"><button data-qa="scan"><span data-i="cam"></span>Scanner</button><button data-qa="pdf"><span data-i="pdf"></span>PDF</button><button data-qa="paste"><span data-i="paste"></span>Coller</button><button data-qa="man"><span data-i="pen"></span>Saisir</button><button data-open="solde"><span data-i="cash"></span>Solde</button></div>
     <button class="card row pay" id="pay" data-open="r" hidden></button>
+    <div id="aic"></div>
     <div class="tiles" id="tiles"></div>
     <div class="hd"><h2>Catégories</h2><button class="lnk" data-go="rep">Comparer</button></div><div id="mix" hidden></div><div class="bento" id="hcats"></div>
     <div class="hd"><h2>Dernières dépenses</h2><button class="lnk" data-go="find">Tout voir</button></div><div id="last"></div>
@@ -42,13 +44,16 @@
   <button class="act" data-a="photos"><span data-i="img"></span><span><b>Choisir des photos</b><small>Jusqu’à 5 tickets à la fois</small></span></button>
   <button class="act" data-a="pdf"><span data-i="pdf"></span><span><b>Joindre un PDF</b><small>Ticket numérique ou facture</small></span></button>
   <button class="act" data-a="paste"><span data-i="paste"></span><span><b>Coller un ticket partagé</b><small>Après avoir partagé un PDF</small></span></button>
+  <button class="act" data-a="bank"><span data-i="bank"></span><span><b>Importer un relevé bancaire</b><small>CSV, OFX ou PDF</small></span></button>
   <button class="act" data-a="rev"><span data-i="cash"></span><span><b>Salaire ou argent reçu</b><small>Met à jour ton solde</small></span></button>
   <button class="act" data-a="man"><span data-i="pen"></span><span><b>Saisir à la main</b><small>Sans ticket</small></span></button>
   <button class="wide" data-close>Annuler</button></dialog>
 <dialog id="tuto" aria-labelledby="tut"><div class="grab"></div><h2 id="tut">Partager un PDF vers l’appli</h2><p class="sub" style="margin:6px 0 14px">À créer une seule fois, dans l’app Raccourcis d’Apple.</p>
   <ol><li>Ouvre <b>Raccourcis</b> et touche <b>+</b>.</li><li>Cherche <b>texte PDF</b> et ajoute <b>Obtenir le texte du PDF</b>.</li><li>Cherche <b>presse</b> et ajoute <b>Copier dans le presse-papiers</b>.</li><li>Touche le nom en haut et renomme-le <b>Mes dépenses</b>.</li><li>Touche <b>ⓘ</b> et active <b>Afficher dans la feuille de partage</b>.</li></ol>
   <p style="margin:14px 0">Ensuite, sur un PDF : <b>Partager</b>, puis <b>Mes dépenses</b>. Ouvre l’appli et touche <b>Coller</b>.</p><button class="btn" style="width:100%" data-close>Compris</button></dialog>
+<dialog id="ai" aria-labelledby="ait"><div class="grab"></div><h2 id="ait"></h2><div id="aib"></div><button class="wide" data-close>Fermer</button></dialog>
+<dialog id="bank" class="form" aria-labelledby="bkt"><div class="bar"><button type="button" class="lnk" id="bno">Annuler</button><h2 id="bkt">Relevé</h2><button class="lnk strong" id="bsave">Ajouter</button></div><div id="bbody"></div></dialog>
 <dialog id="dlg" class="form" aria-labelledby="dt"><form id="frm" novalidate><div class="bar"><button type="button" class="lnk" id="dno">Annuler</button><h2 id="dt"></h2><button class="lnk strong" id="dsave">Enregistrer</button></div><p id="dmsg" role="alert" hidden></p><div id="dbody"></div><button type="button" class="wide red" id="ddel"></button></form></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>Annuler</button></div>
-<script src="icons.js"></script><script src="ticket.js"></script><script src="app.js"></script>
+<script src="icons.js"></script><script src="ticket.js"></script><script src="noms.js"></script><script src="banque.js"></script><script src="app.js"></script>
 </body></html>
